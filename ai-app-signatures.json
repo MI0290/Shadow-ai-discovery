@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-07-30",
+  "_readme": [
+    "Signature file for Invoke-ShadowAIAudit.ps1.",
+    "",
+    "MATCH ORDER: appIds first (authoritative), then domains, then namePatterns.",
+    "",
+    "appIds is the ONLY reliable identifier. A multi-tenant app's client ID is the",
+    "same GUID in every tenant on earth, so a confirmed GUID here is a confirmed",
+    "detection everywhere. Name and domain matching are heuristics that exist only",
+    "to bootstrap discovery -- vendors rename apps, and tenants can have custom",
+    "registrations with arbitrary display names.",
+    "",
+    "The appIds arrays ship mostly empty on purpose. Populating them with GUIDs",
+    "that haven't been confirmed against a real tenant would be worse than useless:",
+    "a wrong GUID produces a silent false negative and tells an admin they're clean",
+    "when they aren't. Run the script with -Discover to dump every third-party app",
+    "holding risky scopes in YOUR tenant, confirm the GUIDs you see, and send them",
+    "back as a PR. That is how this file gets accurate."
+  ],
+
+  "riskyScopes": {
+    "critical": {
+      "_why": "Reads or sends organisational content directly. An AI app holding these can ingest mail, files, or chat at scale.",
+      "scopes": [
+        "Mail.Read", "Mail.ReadWrite", "Mail.ReadBasic", "Mail.Send",
+        "Files.Read.All", "Files.ReadWrite.All",
+        "Sites.Read.All", "Sites.ReadWrite.All", "Sites.FullControl.All",
+        "Chat.Read.All", "Chat.ReadWrite.All",
+        "ChannelMessage.Read.All",
+        "Notes.Read.All", "Notes.ReadWrite.All",
+        "Directory.Read.All", "Directory.ReadWrite.All"
+      ]
+    },
+    "high": {
+      "_why": "Broad directory or personal-scope data access. Lower blast radius than tenant-wide content, still meaningful exposure.",
+      "scopes": [
+        "Mail.ReadWrite.Shared", "Mail.Read.Shared",
+        "Files.Read", "Files.ReadWrite",
+        "User.Read.All", "User.ReadBasic.All",
+        "Calendars.Read", "Calendars.ReadWrite",
+        "Contacts.Read", "Contacts.ReadWrite",
+        "Group.Read.All", "GroupMember.Read.All",
+        "People.Read.All"
+      ]
+    },
+    "persistence": {
+      "_why": "offline_access issues a refresh token. The app keeps its access when the user is not present and keeps it until consent is revoked -- a password change alone does not stop it. Worth calling out separately from the data scopes.",
+      "scopes": ["offline_access"]
+    }
+  },
+
+  "apps": [
+    {
+      "id": "openai-chatgpt",
+      "name": "ChatGPT / OpenAI",
+      "vendor": "OpenAI",
+      "category": "assistant",
+      "appIds": [],
+      "domains": ["openai.com", "chatgpt.com", "oaiusercontent.com"],
+      "namePatterns": ["chatgpt", "openai"],
+      "notes": "Connectors and the Work-with-Apps integrations request mail and file scopes. Check whether the grant is user-consented or tenant-wide."
+    },
+    {
+      "id": "anthropic-claude",
+      "name": "Claude",
+      "vendor": "Anthropic",
+      "category": "assistant",
+      "appIds": [],
+      "domains": ["anthropic.com", "claude.ai", "claude.com"],
+      "namePatterns": ["claude", "anthropic"],
+      "notes": "Connectors and MCP integrations can hold Graph scopes. Desktop and CLI usage is invisible here -- see the blind-spot notes in the script output."
+    },
+    {
+      "id": "google-gemini",
+      "name": "Gemini / Google AI",
+      "vendor": "Google",
+      "category": "assistant",
+      "appIds": [],
+      "domains": ["google.com", "gemini.google.com", "bard.google.com"],
+      "namePatterns": ["gemini", "google ai", "bard"],
+      "notes": "Cross-cloud grants are easy to miss because admins tend to audit within their own identity provider only."
+    },
+    {
+      "id": "perplexity",
+      "name": "Perplexity",
+      "vendor": "Perplexity AI",
+      "category": "assistant",
+      "appIds": [],
+      "domains": ["perplexity.ai"],
+      "namePatterns": ["perplexity"],
+      "notes": "Enterprise tier offers file connectors."
+    },
+    {
+      "id": "notion-ai",
+      "name": "Notion AI",
+      "vendor": "Notion",
+      "category": "embedded",
+      "appIds": [],
+      "domains": ["notion.so", "notion.com"],
+      "namePatterns": ["notion"],
+      "notes": "Classic embedded-AI case: the app was likely approved before it had AI features. Approval predates the risk."
+    },
+    {
+      "id": "slack-ai",
+      "name": "Slack AI",
+      "vendor": "Salesforce",
+      "category": "embedded",
+      "appIds": [],
+      "domains": ["slack.com"],
+      "namePatterns": ["slack"],
+      "notes": "Same pattern as Notion -- AI arrived in an app that was already sanctioned."
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "vendor": "Anysphere",
+      "category": "coding",
+      "appIds": [],
+      "domains": ["cursor.com", "cursor.sh"],
+      "namePatterns": ["cursor"],
+      "notes": "Dev-side AI. Often personal-account, so a clean result here means little."
+    },
+    {
+      "id": "github-copilot",
+      "name": "GitHub Copilot",
+      "vendor": "GitHub / Microsoft",
+      "category": "coding",
+      "appIds": [],
+      "domains": ["github.com", "githubcopilot.com"],
+      "namePatterns": ["copilot", "github"],
+      "notes": "Distinguish GitHub Copilot from Microsoft 365 Copilot -- different products, different data boundaries. M365 Copilot is first-party and normally filtered out."
+    },
+    {
+      "id": "glean",
+      "name": "Glean",
+      "vendor": "Glean",
+      "category": "enterprise-search",
+      "appIds": [],
+      "domains": ["glean.com"],
+      "namePatterns": ["glean"],
+      "notes": "Enterprise search over company content -- broad scopes are expected here by design, which makes it worth confirming it was a deliberate procurement."
+    },
+    {
+      "id": "otter-ai",
+      "name": "Otter.ai",
+      "vendor": "Otter.ai",
+      "category": "meeting",
+      "appIds": [],
+      "domains": ["otter.ai"],
+      "namePatterns": ["otter"],
+      "notes": "Meeting transcription. Typically requests Calendars.Read plus OnlineMeetings scopes -- it joins meetings as a participant."
+    },
+    {
+      "id": "fireflies-ai",
+      "name": "Fireflies.ai",
+      "vendor": "Fireflies",
+      "category": "meeting",
+      "appIds": [],
+      "domains": ["fireflies.ai"],
+      "namePatterns": ["fireflies"],
+      "notes": "As above. Meeting bots are commonly user-consented and rarely reviewed."
+    },
+    {
+      "id": "grammarly",
+      "name": "Grammarly",
+      "vendor": "Grammarly",
+      "category": "embedded",
+      "appIds": [],
+      "domains": ["grammarly.com"],
+      "namePatterns": ["grammarly"],
+      "notes": "Predates the current AI wave and is often long-approved, but now processes document text through generative models."
+    }
+  ]
+}
